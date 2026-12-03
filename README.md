@@ -40,9 +40,33 @@ cd backend && pytest
 docker compose up --build
 ```
 
-Open http://localhost:8080 (API docs at http://localhost:8000/docs). The
-Docker files were written carefully but could not be built in the environment
-that produced this project, so treat the first build as a test.
+Open http://localhost:8080 (API docs at http://localhost:8000/docs).
+
+Both images build and start with Docker 29.9.3. The page, `/api/items`,
+`/api/benchmark` and `/api/leaderboard` all answer through nginx on port 8080,
+and the four backend tests pass inside the backend container.
+
+## Results on the bundled sample
+
+`GET /api/leaderboard?horizon=28`: 6 items, last 28 days held out, averaged
+across items.
+
+| Model | MAE | sMAPE (%) | Wins |
+| --- | ---: | ---: | ---: |
+| Holt-Winters | 4.75 | 8.19 | 4 |
+| Gradient boosting | 5.32 | 9.20 | 1 |
+| Seasonal naive | 6.38 | 10.08 | 1 |
+| Neural network (MLP) | 8.35 | 14.34 | 0 |
+| Moving average | 10.20 | 18.83 | 0 |
+
+Measured with scikit-learn 1.9.1, numpy 2.5.5 and pandas 3.1.2, with identical
+numbers on Python 3.13 (host) and Python 3.12 (container). `requirements.txt`
+does not pin versions, so other releases may shift the two learned models
+slightly.
+
+The first leaderboard request trains every model for every item and took about
+6.6 s in the container; one benchmark request took about 1.5 s. Results are
+cached in memory after that.
 
 ## How it works
 
